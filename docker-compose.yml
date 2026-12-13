@@ -1,0 +1,13 @@
+services:
+  packaging-qc:
+    build: .
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    volumes:
+      - ./captures:/app/captures
+      - ./outputs:/app/outputs
+      - ./models:/app/models
+      - ./artifacts:/app/artifacts
+    restart: unless-stopped

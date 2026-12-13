@@ -1,0 +1,53 @@
+<div class="card unified-camera-shell" data-unified-camera>
+  <div class="mobile-camera-hero">
+    <div>
+      <h3 style="margin-top:0">Universal Live Camera Inspection</h3>
+    </div>
+    <div class="pill"><span class="pill-dot local" id="qcPermissionDot"></span><span id="qcPermissionLabel">Camera not started</span></div>
+  </div>
+
+  <div class="camera-controls" style="margin-top:18px">
+    <div class="field"><label>Product Type</label><select id="qcProductType">{% for p in product_options %}<option>{{ p }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Auto Batch ID</label><input id="qcBatchId" readonly placeholder="Auto generated"></div>
+    <div class="field"><label>Confidence</label><input id="qcConfidence" type="number" value="0.35" min="0.05" max="0.95" step="0.05"></div>
+    <div class="field"><label>Auto Scan Interval (ms)</label><input id="qcInterval" type="number" value="1800" min="1200" step="100"></div>
+  </div>
+
+  <div class="actions mobile-camera-actions" style="margin-top:14px">
+    <button class="btn btn-primary" id="qcUseCameraBtn" type="button">Use Camera</button>
+    <button class="btn btn-outline" id="qcCapturePhotoBtn" type="button">Capture Photo</button>
+    <button class="btn btn-outline" id="qcSwitchCameraBtn" type="button">Switch Camera</button>
+    <button class="btn btn-good" id="qcScanBtn" type="button">Scan Current Product</button>
+    <button class="btn btn-purple" id="qcAutoBtn" type="button">Start Auto Inspection</button>
+    <button class="btn btn-outline" id="qcNewBatchBtn" type="button">New Batch</button>
+    <button class="btn btn-danger" id="qcStopBtn" type="button">Stop Camera</button>
+    <button class="btn btn-outline" id="qcResetBtn" type="button">Reset Counter</button>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:18px">
+    <div class="card camera-inner-card">
+      <h3>Camera Feed</h3>
+      <div class="camera-box mobile-camera-box">
+        <video id="qcVideo" autoplay muted playsinline webkit-playsinline></video>
+        <img id="qcNativePreview" alt="Captured camera image" style="display:none;width:100%;height:100%;object-fit:contain">
+        <div id="qcCameraPlaceholder" class="camera-placeholder">Tap <b>Use Camera</b> to start.</div>
+        <canvas id="qcCanvas" style="display:none"></canvas>
+      </div>
+      <p id="qcLiveStatus" class="muted">Camera not started.</p>
+      <small id="qcCameraDiagnostic" class="muted"></small>
+      <input id="qcNativeCameraInput" class="visually-hidden-camera-input" type="file" accept="image/*" capture="environment">
+    </div>
+
+    <div class="card camera-inner-card">
+      <h3>Inspection Output</h3>
+      <div class="camera-box"><img id="qcAnnotatedFrame" alt="Inspection output"></div>
+      <div class="grid grid-4" style="margin-top:12px">
+        <div class="result-item"><b id="qcTotal">0</b><br><span class="muted">Inspected</span></div>
+        <div class="result-item"><b id="qcPass">0</b><br><span class="muted">Passed</span></div>
+        <div class="result-item"><b id="qcFail">0</b><br><span class="muted">Failed</span></div>
+        <div class="result-item"><b id="qcDefects">0</b><br><span class="muted">Defects</span></div>
+      </div>
+      <div id="qcDetections" class="result-list" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,19 @@
+[
+  {
+    "model": "models/best.pt",
+    "architecture": "YOLOv8n",
+    "status": "evaluated",
+    "precision": 0.8730816840998232,
+    "recall": 0.6316394430715505,
+    "map50": 0.7343231464995481,
+    "map50_95": 0.5996778167972763,
+    "latency_ms": 110.573715817042,
+    "fps": 9.043740572620573
+  },
+  {
+    "model": "models/rtdetr_best.pt",
+    "architecture": "RT-DETR",
+    "status": "weights_not_supplied",
+    "note": "Train on the same dataset and run scripts/benchmark_models.py; no result is fabricated."
+  }
+]

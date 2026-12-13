@@ -1,0 +1,12 @@
+{
+  "device": "CPU (container benchmark)",
+  "latency_ms": 110.573715817042,
+  "inference_only_ms": 101.87165679699214,
+  "fps": 9.043740572620573,
+  "breakdown": {
+    "preprocess": 6.502477724310544,
+    "inference": 101.87165679699214,
+    "loss": 0.00015230827080416846,
+    "postprocess": 2.1995812957393164
+  }
+}

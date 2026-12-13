@@ -1,0 +1,26 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Data and weights fetched or produced locally
+dataset/
+yolov8n.pt
+models/last.pt
+runs/
+tools/
+
+# Runtime output (folders kept with .gitkeep)
+captures/*
+!captures/.gitkeep
+uploads/*
+!uploads/.gitkeep
+outputs/*
+!outputs/.gitkeep
+exports/*
+!exports/.gitkeep
+*.db

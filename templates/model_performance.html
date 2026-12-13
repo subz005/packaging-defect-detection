@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block subtitle %}Verified held-out test results, per-class performance, speed and confusion matrices. No placeholder values are used.{% endblock %}
+{% block content %}
+{% if metrics.status != 'evaluated' %}<div class="notice">{{ metrics.note }}</div>{% endif %}
+<div class="grid grid-4">
+  <div class="card metric"><div class="lbl">Precision</div><div class="num">{{ '%.1f'|format(metrics.precision*100) }}%</div><div class="trend">held-out {{ metrics.split }} split</div></div>
+  <div class="card metric"><div class="lbl">Recall</div><div class="num">{{ '%.1f'|format(metrics.recall*100) }}%</div><div class="trend">false-negative sensitivity</div></div>
+  <div class="card metric"><div class="lbl">mAP@0.5</div><div class="num">{{ '%.1f'|format(metrics.map50*100) }}%</div><div class="trend">IoU 0.50</div></div>
+  <div class="card metric"><div class="lbl">mAP@0.5:0.95</div><div class="num">{{ '%.1f'|format(metrics.map50_95*100) }}%</div><div class="trend">strict COCO-style score</div></div>
+</div>
+<div class="grid grid-4" style="margin-top:18px">
+  <div class="card metric"><div class="lbl">Test Images</div><div class="num">{{ metrics.test_images }}</div><div class="trend">independent held-out set</div></div>
+  <div class="card metric"><div class="lbl">Test Instances</div><div class="num">{{ metrics.test_instances }}</div><div class="trend">annotated defect boxes</div></div>
+  <div class="card metric"><div class="lbl">Latency</div><div class="num">{{ '%.1f'|format(metrics.latency_ms) }}</div><div class="trend">ms/image on {{ metrics.device }}</div></div>
+  <div class="card metric"><div class="lbl">Throughput</div><div class="num">{{ '%.1f'|format(metrics.fps) }}</div><div class="trend">FPS; rerun on target hardware</div></div>
+</div>
+<div class="card" style="margin-top:18px"><h3>Per-class evaluation and dataset evidence</h3><div class="table-wrap"><table><thead><tr><th>Class</th><th>Train</th><th>Val</th><th>Test</th><th>Precision</th><th>Recall</th><th>mAP50</th><th>mAP50-95</th></tr></thead><tbody>{% for r in class_rows %}<tr><td>{{ r.class_name }}</td><td>{{ r.train_instances }}</td><td>{{ r.val_instances }}</td><td>{{ r.test_instances }}</td><td>{{ '%.1f'|format((r.precision or 0)*100) }}%</td><td>{{ '%.1f'|format((r.recall or 0)*100) }}%</td><td>{{ '%.1f'|format((r.map50 or 0)*100) }}%</td><td>{{ '%.1f'|format((r.map50_95 or 0)*100) }}%</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="grid grid-2" style="margin-top:18px">
+  <div class="card"><h3>Confusion Matrix</h3>{% if metrics.artifacts.confusion_matrix %}<img class="scan-img" src="/{{ metrics.artifacts.confusion_matrix }}">{% else %}<p class="muted">Run evaluation script.</p>{% endif %}</div>
+  <div class="card"><h3>Normalised Confusion Matrix</h3>{% if metrics.artifacts.confusion_matrix_normalized %}<img class="scan-img" src="/{{ metrics.artifacts.confusion_matrix_normalized }}">{% else %}<p class="muted">Run evaluation script.</p>{% endif %}</div>
+</div>
+<div class="grid grid-2" style="margin-top:18px">
+  <div class="card"><h3>Precision–Recall Curve</h3>{% if metrics.artifacts.pr_curve %}<img class="scan-img" src="/{{ metrics.artifacts.pr_curve }}">{% endif %}</div>
+  <div class="card"><h3>F1 Curve</h3>{% if metrics.artifacts.f1_curve %}<img class="scan-img" src="/{{ metrics.artifacts.f1_curve }}">{% endif %}</div>
+</div>
+<div class="card" style="margin-top:18px"><h3>Class imbalance finding</h3><p>Maximum-to-minimum training-instance ratio: <b>{{ imbalance.ratio }}:1</b>. Minority classes: <b>{{ imbalance.minority|join(', ') or 'none' }}</b>. Majority classes: <b>{{ imbalance.majority|join(', ') or 'none' }}</b>.</p></div>
+{% endblock %}

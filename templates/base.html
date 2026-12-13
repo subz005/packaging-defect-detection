@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Packaging QC — AI-powered packaging quality control, defect inspection and loss analytics dashboard.">
+  <meta name="theme-color" content="#070c17">
+  <title>{{ page_title or 'Packaging QC' }}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2341d6ff'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='26' fill='url(%23g)'/%3E%3Ctext x='50' y='66' font-family='Arial,sans-serif' font-weight='900' font-size='42' fill='white' text-anchor='middle'%3EQC%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="bg-orb orb1"></div><div class="bg-orb orb2"></div><div class="bg-orb orb3"></div><div class="bg-orb orb4"></div>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">QC</div>
+      <div class="brand-text"><h1>Packaging QC</h1><p>Inspection • Reports • Analytics</p></div>
+    </div>
+    <nav class="nav">
+      {% for endpoint,label,ico in nav_items %}
+        <a href="{{ url_for(endpoint) }}" class="{% if request.endpoint == endpoint %}active{% endif %}"><span class="ico">{{ ico }}</span><span>{{ label }}</span></a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-footer">
+      <div class="footer-note">
+        <div class="footer-row"><span class="footer-key">Mode</span><span class="kbd">Universal Dashboard</span></div>
+        <div class="footer-row"><span class="footer-key">Detection</span><span class="kbd">Automatic Engine Selection</span></div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" data-overlay></div>
+  <main class="main">
+    <div class="topbar">
+      <div class="title"><button data-menu class="btn btn-outline mobile-menu">☰ Menu</button><h2>{{ page_title or 'Dashboard' }}</h2><p>{% block subtitle %}Automatic packaging inspection, batch tracking, losses and reports.{% endblock %}</p></div>
+      <div class="actions" style="margin-top:0"><div class="pill"><span class="pill-dot {{ '' if roboflow_ready else 'local' }}"></span>Automatic QC ready</div>{% if auth_enabled %}<a class="btn btn-outline" href="{{ url_for('logout') }}">{{ current_user.username }} · Sign out</a>{% endif %}</div>
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for cat,msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}{% endif %}{% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body></html>

@@ -1,0 +1,97 @@
+{
+  "status": "evaluated",
+  "evaluated_at": "2026-07-14",
+  "split": "test",
+  "test_images": 399,
+  "test_instances": 689,
+  "model": "models/best.pt",
+  "device": "CPU (container benchmark)",
+  "precision": 0.8730816840998232,
+  "recall": 0.6316394430715505,
+  "map50": 0.7343231464995481,
+  "map50_95": 0.5996778167972763,
+  "latency_ms": 110.573715817042,
+  "inference_only_ms": 101.87165679699214,
+  "fps": 9.043740572620573,
+  "speed": {
+    "preprocess": 6.502477724310544,
+    "inference": 101.87165679699214,
+    "loss": 0.00015230827080416846,
+    "postprocess": 2.1995812957393164
+  },
+  "per_class": [
+    {
+      "class_id": 0,
+      "class_name": "bottle_label_defect",
+      "precision": 1.0,
+      "recall": 0.9922737617931099,
+      "map50": 0.995,
+      "map50_95": 0.6423794450984045
+    },
+    {
+      "class_id": 1,
+      "class_name": "biscuit_packet_damage",
+      "precision": 0.9961971176893879,
+      "recall": 1.0,
+      "map50": 0.995,
+      "map50_95": 0.9024839777736388
+    },
+    {
+      "class_id": 2,
+      "class_name": "carton_damage",
+      "precision": 0.8411792088155581,
+      "recall": 0.7368421052631579,
+      "map50": 0.8596669996669997,
+      "map50_95": 0.8093015168997668
+    },
+    {
+      "class_id": 3,
+      "class_name": "metal_defect",
+      "precision": 1.0,
+      "recall": 0.0,
+      "map50": 0.2605702886597403,
+      "map50_95": 0.1616957279444978
+    },
+    {
+      "class_id": 4,
+      "class_name": "steel_defect",
+      "precision": 0.7242268414810096,
+      "recall": 0.1573330108494696,
+      "map50": 0.5508784429901479,
+      "map50_95": 0.2837640858065214
+    },
+    {
+      "class_id": 5,
+      "class_name": "wood_defect",
+      "precision": 0.9925327890773107,
+      "recall": 1.0,
+      "map50": 0.995,
+      "map50_95": 0.9949999999999999
+    },
+    {
+      "class_id": 6,
+      "class_name": "plastic_defect",
+      "precision": 0.8073927290177497,
+      "recall": 0.5,
+      "map50": 0.5677030812324929,
+      "map50_95": 0.39609764083411136
+    },
+    {
+      "class_id": 7,
+      "class_name": "paper_cardboard_defect",
+      "precision": 0.6231247867175693,
+      "recall": 0.6666666666666666,
+      "map50": 0.6507663594470046,
+      "map50_95": 0.606700140021269
+    }
+  ],
+  "artifacts": {
+    "confusion_matrix": "artifacts/evaluation/test_set/confusion_matrix.png",
+    "confusion_matrix_normalized": "artifacts/evaluation/test_set/confusion_matrix_normalized.png",
+    "pr_curve": "artifacts/evaluation/test_set/BoxPR_curve.png",
+    "f1_curve": "artifacts/evaluation/test_set/BoxF1_curve.png",
+    "precision_curve": "artifacts/evaluation/test_set/BoxP_curve.png",
+    "recall_curve": "artifacts/evaluation/test_set/BoxR_curve.png"
+  },
+  "note": "Verified on held-out test split. Hardware-dependent speed should be rerun on the final deployment laptop."
+}

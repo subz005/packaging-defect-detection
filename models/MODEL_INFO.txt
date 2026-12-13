@@ -1,0 +1,11 @@
+Production model: models/best.pt
+Classes: 8 packaging-defect classes from data.yaml
+Verified split: held-out test set (399 images, 689 instances)
+Precision: 0.8731
+Recall: 0.6316
+mAP@0.5: 0.7343
+mAP@0.5:0.95: 0.5997
+CPU end-to-end latency: 110.57 ms/image
+CPU throughput: 9.04 FPS
+Important limitation: metal_defect recall 0.0; steel_defect recall 0.1573.
+Full evidence: artifacts/evaluation/model_metrics.json and test_set/*.png

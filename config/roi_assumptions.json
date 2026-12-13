@@ -1,0 +1,8 @@
+{
+  "manual_seconds_per_item": 8.0,
+  "automated_seconds_per_item": 0.05,
+  "manual_error_rate": 0.08,
+  "operator_hourly_cost": 180.0,
+  "items_per_day": 2000,
+  "working_days_per_year": 300
+}

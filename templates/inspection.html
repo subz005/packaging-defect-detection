@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block subtitle %}Main workflow is automatic live camera inspection; manual upload remains only as a secondary testing option.{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="scan-mode-row">
+    <div>
+      <h3 style="margin-top:0">Automatic Packaging Inspection</h3>
+      <p class="muted">The system automatically generates product-based Batch IDs, selects the detection engine internally, logs pass/fail results, explains failure reasons and calculates loss after every inspection.</p>
+    </div>
+    <div class="field scan-type-field">
+      <label>Inspection Mode</label>
+      <select id="scanTypeSelector" onchange="switchScanType(this.value)">
+        <option value="live" {% if active_scan == 'live' %}selected{% endif %}>Main: Live Camera Auto Inspection</option>
+        <option value="image" {% if active_scan == 'image' %}selected{% endif %}>Secondary: Image Upload Testing</option>
+        <option value="video" {% if active_scan == 'video' %}selected{% endif %}>Secondary: Recorded Video Testing</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<section id="livePanel" class="scan-panel" data-panel="live">
+  <div style="margin-top:18px">{% include '_unified_camera.html' %}</div>
+</section>
+
+<section id="imagePanel" class="scan-panel" data-panel="image">
+  <div class="grid grid-2" style="margin-top:18px">
+    <div class="card"><h3>Secondary Image Upload Testing</h3>
+      <p class="muted">Use this only for testing or demonstration when a camera is not available. The main QC workflow is live camera inspection.</p>
+      <form class="form" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="scan_type" value="image"><input type="hidden" name="engine" value="auto">
+        <div class="field"><label>Image</label><input type="file" name="image" accept="image/*" required></div>
+        <div class="grid grid-2">
+          <div class="field"><label>Product Type</label><select name="product_type" id="image_product_type" data-batch-target="#image_batch_id">{% for p in product_options %}<option>{{ p }}</option>{% endfor %}</select></div>
+          <div class="field"><label>Auto Batch ID</label><input name="batch_id" id="image_batch_id" readonly placeholder="Auto generated"></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="field"><label>Confidence</label><input type="number" name="conf" value="0.35" min="0.05" max="0.95" step="0.05"></div>
+          <div class="field"><label>Required Text Keywords</label><input name="expected_keywords" placeholder="Optional: EXP, MFG, Batch"></div>
+        </div>
+        <div class="field"><label>Expected Barcode / QR</label><input name="expected_barcode" placeholder="Optional"></div><label><input type="checkbox" name="explainability" value="1"> Generate Grad-CAM / saliency evidence</label>
+        <button class="btn btn-primary">Run Secondary Image Test</button>
+      </form>
+    </div>
+    <div class="card"><h3>Image Result</h3>
+      {% if image_result %}
+        <p><span class="status {{ image_result.status }}">{{ image_result.status }}</span> <span class="muted">Batch: {{ image_result.batch_id }} • {{ image_result.inference_ms }} ms / {{ image_result.fps }} FPS • {{ image_result.defect_count }} defects • {{ image_result.review_count }} review item(s)</span></p>
+        <img class="scan-img" src="/{{ image_result.annotated_path }}">
+        <div class="result-list" style="margin-top:12px">{% for d in image_result.detections %}<div class="result-item"><b>{{ d.defect_type }}</b><br><span class="muted">{{ d.severity }} • {{ '%.1f'|format(d.confidence*100) }}%</span><br><small>{{ d.recommendation }}</small></div>{% else %}<div class="result-item"><b>No Defect</b><br><span class="muted">Package passed inspection.</span></div>{% endfor %}</div><div class="result-item" style="margin-top:12px"><b>AI executive summary</b><br><small>{{ image_result.ai_summary.summary }}</small></div><div class="result-item" style="margin-top:12px"><b>Conveyor decision</b><br><small>{{ image_result.conveyor.decision }} — {{ image_result.conveyor.actuator_action }}</small></div>{% if image_result.explainability %}<div style="margin-top:12px"><b>Explainability: {{ image_result.explainability.mode }}</b><img class="scan-img" src="/{{ image_result.explainability.relative_path }}"></div>{% endif %}
+      {% else %}
+        <p class="muted">Image test result will appear here after scan.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section id="videoPanel" class="scan-panel" data-panel="video">
+  <div class="grid grid-2" style="margin-top:18px">
+    <div class="card"><h3>Secondary Recorded Video Testing</h3>
+      <form class="form" method="post" enctype="multipart/form-data" onsubmit="document.getElementById('videoWait').style.display='block'; this.querySelector('button').disabled=true; this.querySelector('button').innerText='Processing...';">
+        <input type="hidden" name="scan_type" value="video"><input type="hidden" name="engine" value="auto">
+        <div class="field"><label>Video</label><input type="file" name="video" accept="video/*" required></div>
+        <div class="grid grid-2">
+          <div class="field"><label>Product Type</label><select name="product_type" id="video_product_type" data-batch-target="#video_batch_id">{% for p in product_options %}<option>{{ p }}</option>{% endfor %}</select></div>
+          <div class="field"><label>Auto Batch ID</label><input name="batch_id" id="video_batch_id" readonly placeholder="Auto generated"></div>
+        </div>
+        <div class="grid grid-3">
+          <div class="field"><label>Confidence</label><input type="number" name="conf" value="0.35" min="0.05" max="0.95" step="0.05"></div>
+          <div class="field"><label>Frame Step</label><input name="every_n_frames" type="number" value="30" min="1" max="300"></div>
+          <div class="field"><label>Analysed Frames Limit</label><input name="max_frames" type="number" value="80" min="1" max="120"></div>
+        </div>
+        <button class="btn btn-primary">Run Secondary Video Test</button><p id="videoWait" class="muted" style="display:none;margin-top:12px">Processing selected frames. Keep this page open.</p>
+      </form>
+    </div>
+    <div class="card"><h3>Video Result</h3>
+      {% if video_result %}
+        <p><b>{{ video_result.processed_frames }}</b> frames analysed / <b>{{ video_result.frames }}</b> total frames. Passed frames logged: <b>{{ video_result.pass_frames }}</b>. Defects logged: <b>{{ video_result.total_defects }}</b>. Batch: <b>{{ video_result.batch_id }}</b>. Time: <b>{{ video_result.elapsed_seconds }}</b>s</p>
+        <div class="video-box"><video controls preload="metadata" style="width:100%;border-radius:18px;background:#000"><source src="{{ url_for('output_file', filename=video_result.video_filename) }}?v={{ now.timestamp()|int }}" type="video/mp4">Your browser cannot play this video.</video></div>
+        <p style="margin-top:12px"><a class="btn btn-outline" href="{{ url_for('output_file', filename=video_result.video_filename) }}" download>Download Output Video</a></p>
+        {% if video_result.errors %}<div class="code">{{ video_result.errors|join(' | ') }}</div>{% endif %}
+      {% else %}
+        <p class="muted">Upload a recorded video only when camera inspection is not possible.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/unified_camera.js') }}?v=20260714-5"></script>
+<script>
+function switchScanType(type){
+  document.querySelectorAll('.scan-panel').forEach(panel => panel.style.display = panel.dataset.panel === type ? 'block' : 'none');
+  const url = new URL(window.location.href); url.searchParams.set('scan_type', type); window.history.replaceState({}, '', url);
+}
+document.addEventListener('DOMContentLoaded', () => switchScanType('{{ active_scan or "live" }}'));
+</script>
+{% endblock %}

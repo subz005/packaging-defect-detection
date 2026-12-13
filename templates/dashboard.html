@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block subtitle %}Universal dashboard: real-time inspections, pass/fail quantity, failed items, losses, defect reasons, trends, reports and analytics in one place.{% endblock %}
+{% block content %}
+<div class="card">
+  <form id="dashboardFilters" class="form" method="get">
+    <div class="filters-grid">
+      <div class="field"><label>Date From</label><input type="date" name="date_from" value="{{ filters.date_from }}"></div>
+      <div class="field"><label>Date To</label><input type="date" name="date_to" value="{{ filters.date_to }}"></div>
+      <div class="field"><label>Time From</label><input type="time" name="time_from" value="{{ filters.time_from }}"></div>
+      <div class="field"><label>Time To</label><input type="time" name="time_to" value="{{ filters.time_to }}"></div>
+      <div class="field"><label>Product Type</label><select name="product_type"><option value="">All Products</option>{% for value in product_options %}<option value="{{ value }}" {% if filters.product_type == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Defect / Failure Reason</label><select name="defect_type"><option value="">All Defects</option>{% for value in filter_options.defect_types %}<option value="{{ value }}" {% if filters.defect_type == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Pass/Fail</label><select name="status"><option value="">All Status</option>{% for value in filter_options.statuses %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Batch ID</label><input name="batch_id" value="{{ filters.batch_id }}" placeholder="CARTON-001"></div>
+      <div class="field filter-actions"><label>&nbsp;</label><div class="actions"><button class="btn btn-primary">Apply</button><a class="btn btn-outline" href="{{ url_for('dashboard') }}">Reset</a></div></div>
+    </div>
+  </form>
+</div>
+
+<div class="grid grid-4" style="margin-top:18px">
+  <div class="card metric"><div class="lbl">Total Inspected</div><div class="num">{{ summary.total.c }}</div><div class="trend">all passed + failed products</div></div>
+  <div class="card metric"><div class="lbl">Passed Quantity</div><div class="num">{{ summary.pass_count.c }}</div><div class="trend">accepted products</div></div>
+  <div class="card metric"><div class="lbl">Failed Quantity</div><div class="num">{{ summary.fail_count.c }}</div><div class="trend">rejected / defective products</div></div>
+  <div class="card metric"><div class="lbl">Failure Percentage</div><div class="num">{{ '%.1f'|format(summary.failure_rate or 0) }}%</div><div class="trend">failed ÷ total inspected</div></div>
+</div>
+
+<div class="grid grid-4" style="margin-top:18px">
+  <div class="card metric"><div class="lbl">Estimated Loss</div><div class="num">{{ '%.0f'|format(summary.total.loss or 0) }}</div><div class="trend">auto-calculated from defects</div></div>
+  <div class="card metric"><div class="lbl">Critical Defects</div><div class="num">{{ summary.critical.c }}</div><div class="trend">highest risk items</div></div>
+  <div class="card metric"><div class="lbl">Average Confidence</div><div class="num">{{ '%.1f'|format((summary.total.avg_conf or 0)*100) }}%</div><div class="trend">model confidence</div></div>
+  <div class="card metric"><div class="lbl">Active Batches</div><div class="num">{{ summary.by_batch|length }}</div><div class="trend">product-wise batch groups</div></div>
+</div>
+
+<div class="grid grid-2" style="margin-top:18px">
+  <div class="card"><h3>Failure Reason Analysis</h3>{% for r in summary.top_defects %}<p>{{ r.defect_type }} <span class="muted">({{ r.c }} case{{ '' if r.c == 1 else 's' }})</span></p><div class="bar"><span style="width:{{ [r.c*12,100]|min }}%"></span></div>{% else %}<p class="muted">No failed items found for selected filters.</p>{% endfor %}</div>
+  <div class="card"><h3>Prevention Suggestions</h3>{% for rec in recommendations %}<div class="result-item"><small>{{ rec }}</small></div>{% endfor %}</div>
+</div>
+
+<div class="grid grid-2" style="margin-top:18px">
+  <div class="card"><h3>Comparison & Trend Analysis</h3>{% for insight in trend_insights %}<div class="result-item"><small>{{ insight }}</small></div>{% endfor %}</div>
+  <div class="card"><h3>Date-wise Trend</h3>{% for r in summary.daily %}<p>{{ r.d }} <span class="muted">{{ r.c }} inspected / {{ r.failed or 0 }} failed / {{ '%.0f'|format(r.loss or 0) }} loss</span></p><div class="bar"><span style="width:{{ [r.c*12,100]|min }}%"></span></div>{% else %}<p class="muted">No daily records found.</p>{% endfor %}</div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <h3>Batch-wise Quantity Tracking</h3>
+  <div class="table-wrap"><table><thead><tr><th>Batch ID</th><th>Total Scanned</th><th>Passed</th><th>Failed</th><th>Failure %</th><th>Loss</th></tr></thead><tbody>{% for r in summary.by_batch %}<tr><td>{{ r.batch_id }}</td><td>{{ r.total }}</td><td>{{ r.passed }}</td><td>{{ r.failed }}</td><td>{{ '%.1f'|format(r.failure_percentage or 0) }}%</td><td>{{ '%.2f'|format(r.loss or 0) }}</td></tr>{% else %}<tr><td colspan="6" class="muted">No batch records yet.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+<div class="card" style="margin-top:18px"><h3>Inspection History</h3>{% include 'partials/detections_table.html' %}</div>
+
+<div class="card" style="margin-top:18px"><h3>Explainable Loss Formula</h3><p class="muted">{{ loss_formula_text }}</p></div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('dashboardFilters');
+  if (!form) return;
+  form.querySelectorAll('select,input[type="date"],input[type="time"]').forEach(el => el.addEventListener('change', () => form.submit()));
+});
+</script>
+{% endblock %}

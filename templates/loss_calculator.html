@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block subtitle %}Loss is now calculated automatically from inspection results, not manually typed by the user.{% endblock %}
+{% block content %}
+<div class="card">
+  <h3>Automatic Loss Calculation Logic</h3>
+  <p class="muted">{{ formula }}</p>
+</div>
+<div class="grid grid-4" style="margin-top:18px">
+  <div class="card metric"><div class="lbl">Filtered Inspections</div><div class="num">{{ summary.total.c }}</div></div>
+  <div class="card metric"><div class="lbl">Failed Quantity</div><div class="num">{{ summary.fail_count.c }}</div></div>
+  <div class="card metric"><div class="lbl">Failure %</div><div class="num">{{ '%.1f'|format(summary.failure_rate or 0) }}%</div></div>
+  <div class="card metric"><div class="lbl">Auto Total Loss</div><div class="num">{{ '%.0f'|format(summary.total.loss or 0) }}</div></div>
+</div>
+<div class="card" style="margin-top:18px">
+  <h3>Default Business Assumptions</h3>
+  <div class="table-wrap"><table><thead><tr><th>Cost Component</th><th>Default Value</th><th>Business Meaning</th></tr></thead><tbody>
+    <tr><td>Product Unit Cost</td><td>{{ defaults.product_unit_cost }}</td><td>Estimated manufacturing/procurement value lost when a failed item is scrapped.</td></tr>
+    <tr><td>Returned Product Loss</td><td>{{ defaults.returned_product_loss }}</td><td>Rework, return or replacement value linked with defective packaging.</td></tr>
+    <tr><td>Transport Cost Per Defect</td><td>{{ defaults.transport_cost_per_defect }}</td><td>Segregation, return movement or replacement delivery handling.</td></tr>
+    <tr><td>Petrol Cost Per Defect</td><td>{{ defaults.petrol_cost_per_defect }}</td><td>Fuel/delivery cost allocation for returned or reworked defective units.</td></tr>
+    <tr><td>Manpower Hourly Cost</td><td>{{ defaults.manpower_hourly_cost }}</td><td>Labour cost of checking, separating, documenting and reworking failed units.</td></tr>
+    <tr><td>Wasted Minutes Per Defect</td><td>{{ defaults.wasted_minutes_per_defect }}</td><td>Estimated time spent handling one failed product.</td></tr>
+  </tbody></table></div>
+</div>
+<div class="card" style="margin-top:18px"><h3>Recent Auto-Calculated Loss Records</h3>{% include 'partials/detections_table.html' %}</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{
+  "bottle_label_defect": 0.35,
+  "biscuit_packet_damage": 0.35,
+  "carton_damage": 0.32,
+  "metal_defect": 0.20,
+  "steel_defect": 0.20,
+  "wood_defect": 0.32,
+  "plastic_defect": 0.28,
+  "paper_cardboard_defect": 0.40
+}

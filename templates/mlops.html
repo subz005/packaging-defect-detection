@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block subtitle %}Health checks, experiment artifacts, model versions, rollback and automated retraining controls.{% endblock %}{% block content %}
+<div class="grid grid-3"><div class="card metric"><div class="lbl">Model Health</div><div class="num">{{ health.status|upper }}</div><div class="trend">{{ health.model_path }}</div></div><div class="card metric"><div class="lbl">Production mAP50-95</div><div class="num">{{ '%.1f'|format(metrics.map50_95*100) }}%</div><div class="trend">fixed test set</div></div><div class="card metric"><div class="lbl">Registered Versions</div><div class="num">{{ versions|length }}</div><div class="trend">candidate / production / archived</div></div></div>
+<div class="card" style="margin-top:18px"><h3>Model registry and rollback</h3><div class="table-wrap"><table><thead><tr><th>Version</th><th>Time</th><th>Status</th><th>mAP50-95</th><th>Path</th><th>Action</th></tr></thead><tbody>{% for v in versions %}<tr><td>{{ v.version }}</td><td>{{ v.ts }}</td><td>{{ v.status }}</td><td>{{ '%.3f'|format(v.metrics.get('map50_95',0)) }}</td><td>{{ v.model_path }}</td><td>{% if v.status!='production' %}<form method="post" action="{{ url_for('promote_model_route',version=v.version) }}"><button class="btn btn-outline">Promote / Roll Back</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="6">Run retraining to register the first challenger.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="grid grid-2" style="margin-top:18px"><div class="card"><h3>Automated retraining</h3><div class="code">python scripts/retrain_and_promote.py
+python scripts/scheduled_retraining.py</div><p class="muted">The challenger is promoted only when its fixed-test mAP@0.5:0.95 exceeds the current champion.</p></div><div class="card"><h3>Deployment & CI</h3><div class="code">docker compose up --build
+pytest -q</div><p class="muted">GitHub Actions runs the automated tests and model-file sanity check.</p></div></div>
+<div class="card" style="margin-top:18px"><h3>System endpoints</h3><div class="code">GET  /api/health?load=1
+GET  /api/v1/metrics
+POST /api/v1/inspect  (multipart image; optional X-API-Key)
+POST /api/explain</div></div>
+{% endblock %}

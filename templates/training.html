@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block subtitle %}Reproducible Jupyter workflow for training, held-out evaluation, balancing and model comparison.{% endblock %}{% block content %}
+<div class="grid grid-2"><div class="card"><h3>Jupyter Notebook</h3><p>The included notebook evaluates the existing model or fine-tunes it when required. It exports real metrics, confusion matrices and per-class CSV results.</p><div class="code">notebooks/Packaging_QC_Model_Training_Evaluation.ipynb</div></div><div class="card"><h3>Current verified result</h3><p>Precision {{ '%.1f'|format(metrics.precision*100) }}% • Recall {{ '%.1f'|format(metrics.recall*100) }}% • mAP50 {{ '%.1f'|format(metrics.map50*100) }}% • mAP50-95 {{ '%.1f'|format(metrics.map50_95*100) }}%</p><p class="muted">{{ metrics.note }}</p></div></div>
+<div class="card" style="margin-top:18px"><h3>Commands</h3><div class="code">python scripts/evaluate_model.py --model models/best.pt --split test --device cpu
+python scripts/prepare_balanced_dataset.py --target 750
+python scripts/train_balanced_yolo.py
+python scripts/benchmark_models.py models/best.pt models/rtdetr_best.pt
+python scripts/retrain_and_promote.py</div></div>
+<div class="card" style="margin-top:18px"><h3>Academic evidence produced</h3><div class="steps"><div class="step">Per-class precision, recall, mAP@0.5 and mAP@0.5:0.95.</div><div class="step">Held-out test evaluation and confusion matrices.</div><div class="step">Inference latency and FPS on the selected hardware.</div><div class="step">Class imbalance report and targeted augmentation.</div><div class="step">YOLO versus alternative model benchmark on the same split.</div></div></div>
+{% endblock %}

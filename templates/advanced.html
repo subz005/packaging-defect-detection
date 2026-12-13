@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block subtitle %}Camera inspection, cost trends, forecasting, SPC, conveyor decisions and ROI evidence on one responsive page.{% endblock %}
+{% block content %}
+<div style="margin-bottom:18px">{% include '_unified_camera.html' %}</div>
+
+<div class="grid grid-3">
+  <div class="card metric"><div class="lbl">SPC p-bar</div><div class="num">{{ '%.1f'|format(spc.p_bar*100) }}%</div><div class="trend">overall failure proportion</div></div>
+  <div class="card metric"><div class="lbl">Cpk Proxy</div><div class="num">{{ '%.2f'|format(spc.cpk) }}</div><div class="trend">USL {{ '%.1f'|format(spc.usl*100) }}%</div></div>
+  <div class="card metric"><div class="lbl">Annual Hours Saved</div><div class="num">{{ '%.0f'|format(roi.hours_saved) }}</div><div class="trend">manual vs automated estimate</div></div>
+</div>
+
+<div class="grid grid-2" style="margin-top:18px">
+  <div class="card">
+    <h3>Defect Cost Trend</h3>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Inspected</th><th>Failed</th><th>Loss</th></tr></thead><tbody>
+      {% for r in cost_rows %}<tr><td>{{ r.day }}</td><td>{{ r.inspected }}</td><td>{{ r.failed }}</td><td>{{ '%.2f'|format(r.loss) }}</td></tr>{% else %}<tr><td colspan="4">No history yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  <div class="card">
+    <h3>Seven-day Failure Forecast</h3>
+    {% for r in forecast.forecast %}<p>{{ r.day }} <span class="muted">{{ '%.2f'|format(r.failure_rate) }}% expected</span></p><div class="bar"><span style="width:{{ [r.failure_rate,100]|min }}%"></span></div>{% else %}<p class="muted">{{ forecast.note }}</p>{% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:18px">
+  <div class="card">
+    <h3>Statistical Process Control</h3>
+    <p>Out-of-control batches: <b>{{ spc.out_of_control|join(', ') or 'None detected' }}</b></p>
+    <p class="muted">{{ spc.capability_note }}</p>
+    <div class="table-wrap"><table><thead><tr><th>Batch</th><th>Total</th><th>Failed</th><th>p</th><th>LCL</th><th>UCL</th></tr></thead><tbody>
+      {% for p in spc.points[-20:] %}<tr><td>{{ p.batch_id }}</td><td>{{ p.total }}</td><td>{{ p.failed }}</td><td>{{ '%.3f'|format(p.p) }}</td><td>{{ '%.3f'|format(p.lcl) }}</td><td>{{ '%.3f'|format(p.ucl) }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  <div class="card">
+    <h3>ROI / Business Case</h3>
+    <p>Annual volume: <b>{{ roi.annual_items }}</b></p>
+    <p>Automated time: <b>{{ roi.automated_seconds }} sec/item</b> vs manual <b>{{ roi.manual_seconds }} sec/item</b></p>
+    <p>Estimated labour saving: <b>{{ '%.2f'|format(roi.estimated_labour_saving) }}</b></p>
+    <p>Recorded defect loss: <b>{{ '%.2f'|format(roi.recorded_defect_loss) }}</b></p>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <h3>Automated Conveyor / Gate Simulation</h3>
+  <div class="table-wrap"><table><thead><tr><th>Time</th><th>Batch</th><th>Decision</th><th>Actuator</th><th>Reason</th><th>Latency</th></tr></thead><tbody>
+    {% for e in conveyor %}<tr><td>{{ e.ts }}</td><td>{{ e.batch_id }}</td><td><span class="status {{ e.decision }}">{{ e.decision }}</span></td><td>{{ e.actuator_action }}</td><td>{{ e.reason }}</td><td>{{ e.inference_ms }} ms</td></tr>{% else %}<tr><td colspan="6">No simulated decisions yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/unified_camera.js') }}?v=20260714-5"></script>
+{% endblock %}

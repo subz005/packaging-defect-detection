@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block subtitle %}Filter inspection records first, then export the same filtered report as PDF, Excel or CSV.{% endblock %}
+{% block content %}
+<div class="card">
+  <h3>Report Filters</h3>
+  <form id="reportFilterForm" class="form" method="get">
+    <div class="filters-grid">
+      <div class="field"><label>Date From</label><input type="date" name="date_from" value="{{ filters.date_from }}"></div>
+      <div class="field"><label>Date To</label><input type="date" name="date_to" value="{{ filters.date_to }}"></div>
+      <div class="field"><label>Time From</label><input type="time" name="time_from" value="{{ filters.time_from }}"></div>
+      <div class="field"><label>Time To</label><input type="time" name="time_to" value="{{ filters.time_to }}"></div>
+      <div class="field"><label>Product Type</label><select name="product_type"><option value="">All Products</option>{% for value in product_options %}<option value="{{ value }}" {% if filters.product_type == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Batch ID</label><input name="batch_id" value="{{ filters.batch_id }}" placeholder="CARTON-001"></div>
+      <div class="field"><label>Defect Type</label><select name="defect_type"><option value="">All Defects</option>{% for value in filter_options.defect_types %}<option value="{{ value }}" {% if filters.defect_type == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Pass/Fail Status</label><select name="status"><option value="">All Status</option>{% for value in filter_options.statuses %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+      <div class="field filter-actions"><label>&nbsp;</label><div class="actions"><button class="btn btn-primary">Apply Filters</button><a class="btn btn-outline" href="{{ url_for('reports') }}">Reset</a></div></div>
+    </div>
+  </form>
+</div>
+
+<div class="grid grid-4" style="margin-top:18px">
+  <div class="card metric"><div class="lbl">Total Inspected</div><div class="num">{{ summary.total.c }}</div></div>
+  <div class="card metric"><div class="lbl">Passed</div><div class="num">{{ summary.pass_count.c }}</div></div>
+  <div class="card metric"><div class="lbl">Failed</div><div class="num">{{ summary.fail_count.c }}</div></div>
+  <div class="card metric"><div class="lbl">Failure %</div><div class="num">{{ '%.1f'|format(summary.failure_rate or 0) }}%</div></div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <h3>Report Export Section</h3>
+  <p class="muted">Choose one format. The export uses the filters above, including date, time, product type, batch ID, defect type and pass/fail status.</p>
+  <div class="grid grid-3">
+    <div class="field"><label>Export Format</label><select id="exportFormat"><option value="pdf">PDF Executive Report</option><option value="xlsx">Excel Workbook</option><option value="csv">CSV Dataset</option></select></div>
+    <div class="field"><label>Filtered Records</label><input value="{{ records|length }}" disabled></div>
+    <div class="field filter-actions"><label>&nbsp;</label><button type="button" class="btn btn-primary" onclick="downloadFilteredReport()">Download Selected Format</button></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px"><h3>Filtered Report Preview</h3>{% include 'partials/detections_table.html' %}</div>
+<div class="card" style="margin-top:18px"><h3>Loss Formula Used in Reports</h3><p class="muted">{{ loss_formula_text }}</p></div>
+{% endblock %}
+{% block scripts %}
+<script>
+function downloadFilteredReport(){
+  const fmt = document.getElementById('exportFormat').value;
+  const params = new URLSearchParams(new FormData(document.getElementById('reportFilterForm')));
+  window.location.href = '/exports/' + fmt + '?' + params.toString();
+}
+</script>
+{% endblock %}

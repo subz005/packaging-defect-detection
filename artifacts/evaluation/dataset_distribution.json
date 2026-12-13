@@ -1,0 +1,47 @@
+{
+  "train": {
+    "images": 3160,
+    "backgrounds": 264,
+    "instances": 5534,
+    "per_class": {
+      "bottle_label_defect": 186,
+      "biscuit_packet_damage": 228,
+      "carton_damage": 146,
+      "metal_defect": 867,
+      "steel_defect": 2899,
+      "wood_defect": 398,
+      "plastic_defect": 60,
+      "paper_cardboard_defect": 750
+    }
+  },
+  "val": {
+    "images": 621,
+    "backgrounds": 33,
+    "instances": 1198,
+    "per_class": {
+      "bottle_label_defect": 60,
+      "biscuit_packet_damage": 28,
+      "carton_damage": 18,
+      "metal_defect": 110,
+      "steel_defect": 853,
+      "wood_defect": 50,
+      "plastic_defect": 8,
+      "paper_cardboard_defect": 71
+    }
+  },
+  "test": {
+    "images": 399,
+    "backgrounds": 34,
+    "instances": 689,
+    "per_class": {
+      "bottle_label_defect": 27,
+      "biscuit_packet_damage": 29,
+      "carton_damage": 19,
+      "metal_defect": 113,
+      "steel_defect": 434,
+      "wood_defect": 50,
+      "plastic_defect": 8,
+      "paper_cardboard_defect": 9
+    }
+  }
+}

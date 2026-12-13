@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block subtitle %}Focused packaging quality control system with one inspection module and one complete dashboard.{% endblock %}{% block content %}
+<section class="hero">
+  <h1>Packaging Quality Control System</h1>
+  <p>Inspect packaging through image upload, recorded video, or laptop live camera. The system saves every result with batch tracking, pass/fail status, defect severity and estimated loss.</p>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('inspection') }}">Start Inspection</a><a class="btn btn-outline" href="{{ url_for('dashboard') }}">Open Dashboard</a></div>
+</section>
+<div class="grid grid-4" style="margin-top:18px">
+  <div class="card metric"><div class="lbl">Total Inspections</div><div class="num">{{ stats.total.c }}</div><div class="trend">stored results</div></div>
+  <div class="card metric"><div class="lbl">Passed Items</div><div class="num">{{ stats.pass_count.c }}</div><div class="trend">clean inspections</div></div>
+  <div class="card metric"><div class="lbl">Failed Items</div><div class="num">{{ stats.fail_count.c }}</div><div class="trend">defect records</div></div>
+  <div class="card metric"><div class="lbl">Estimated Loss</div><div class="num">{{ '%.0f'|format(stats.total.loss) }}</div><div class="trend">quality loss estimate</div></div>
+</div>
+{% endblock %}

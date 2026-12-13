@@ -1,0 +1,15 @@
+path: dataset
+train: images/train
+val: images/val
+test: images/test
+
+nc: 8
+names:
+  0: bottle_label_defect
+  1: biscuit_packet_damage
+  2: carton_damage
+  3: metal_defect
+  4: steel_defect
+  5: wood_defect
+  6: plastic_defect
+  7: paper_cardboard_defect
