@@ -334,8 +334,10 @@ def spc_report() -> dict[str, Any]:
         SUM(CASE WHEN upper(status)='FAIL' THEN 1 ELSE 0 END) AS failed
         FROM detections GROUP BY COALESCE(NULLIF(batch_id,''),'UNBATCHED') ORDER BY MAX(id)"""
     )
+    usl = float(os.getenv("DEFECT_RATE_USL", "0.05"))
+    capability_note = "Cp/Cpk are a defect-rate capability proxy; dimensional processes require measured continuous specifications."
     if not rows:
-        return {"points": [], "p_bar": 0, "ucl": 0, "lcl": 0, "out_of_control": [], "cp": 0, "cpk": 0}
+        return {"points": [], "p_bar": 0, "ucl": 0, "lcl": 0, "out_of_control": [], "cp": 0, "cpk": 0, "usl": usl, "capability_note": capability_note}
     total_n = sum(int(r["total"] or 0) for r in rows)
     total_f = sum(int(r["failed"] or 0) for r in rows)
     p_bar = total_f / max(total_n, 1)
@@ -351,11 +353,10 @@ def spc_report() -> dict[str, Any]:
         if p > ucl or p < lcl:
             out.append(r["batch_id"])
     # Capability proxy for a one-sided defect-rate specification (default USL 5%).
-    usl = float(os.getenv("DEFECT_RATE_USL", "0.05"))
     sigma_p = pstdev(proportions) if len(proportions) > 1 else 0.0
     cp = (usl / (6 * sigma_p)) if sigma_p > 0 else 0.0
     cpk = ((usl - mean(proportions)) / (3 * sigma_p)) if sigma_p > 0 else 0.0
-    return {"points": points, "p_bar": round(p_bar, 4), "ucl": round(max(x["ucl"] for x in points), 4), "lcl": round(min(x["lcl"] for x in points), 4), "out_of_control": out, "cp": round(cp, 3), "cpk": round(cpk, 3), "usl": usl, "capability_note": "Cp/Cpk are a defect-rate capability proxy; dimensional processes require measured continuous specifications."}
+    return {"points": points, "p_bar": round(p_bar, 4), "ucl": round(max(x["ucl"] for x in points), 4), "lcl": round(min(x["lcl"] for x in points), 4), "out_of_control": out, "cp": round(cp, 3), "cpk": round(cpk, 3), "usl": usl, "capability_note": capability_note}
 
 
 def roi_report() -> dict[str, Any]:
