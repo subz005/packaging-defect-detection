@@ -118,12 +118,9 @@ def _draw_label(img, text, x, y, color):
 
 def annotate(image, detections, status="PASS"):
     out = image.copy()
-    if status == "PASS":
-        cv2.rectangle(out, (18,18), (230,76), (28,150,76), -1)
-        cv2.putText(out, "PASS", (36,59), cv2.FONT_HERSHEY_SIMPLEX, 1.25, (255,255,255), 3, cv2.LINE_AA)
-    else:
-        cv2.rectangle(out, (18,18), (230,76), (210,58,58), -1)
-        cv2.putText(out, "FAIL", (36,59), cv2.FONT_HERSHEY_SIMPLEX, 1.25, (255,255,255), 3, cv2.LINE_AA)
+    badge, badge_color = {"PASS": ("PASS", (28,150,76)), "REVIEW": ("HOLD", (0,140,230))}.get(status, ("FAIL", (58,58,210)))
+    cv2.rectangle(out, (18,18), (230,76), badge_color, -1)
+    cv2.putText(out, badge, (36,59), cv2.FONT_HERSHEY_SIMPLEX, 1.25, (255,255,255), 3, cv2.LINE_AA)
     for d in detections or []:
         bbox = d.get('bbox')
         if not bbox:
@@ -244,7 +241,7 @@ def _roboflow_detect(image_path, conf=0.35, product_hint="Unknown Product"):
             msg = str(e)
             if sdk_error:
                 msg = f"{sdk_error}; {msg}"
-            return [], f"External model unavailable"
+            return [], "External model unavailable"
     return _parse_roboflow_predictions(result, conf, product_hint), ""
 
 def process_image(image_path, engine="auto", conf=0.35, product_hint="Unknown Product", batch_id="", source_type="image",
@@ -326,6 +323,8 @@ def process_image(image_path, engine="auto", conf=0.35, product_hint="Unknown Pr
             logged += 1
 
         for d in review_detections:
+            if tracker is not None and not tracker.is_new(f"review:{d.get('defect_class')}", d.get('bbox')):
+                continue
             review_id = add_review_item(
                 input_relative, d.get('suggested_class') or d.get('defect_class','unknown'),
                 d.get('confidence',0), d.get('bbox'), d.get('product_type', product_hint),

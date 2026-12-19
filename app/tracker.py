@@ -27,7 +27,7 @@ class DuplicateTracker:
         if str(status).upper() == "FAIL":
             self.fail_count += 1
             self.defect_count += max(int(defect_qty or 0), 1)
-        else:
+        elif str(status).upper() == "PASS":
             self.pass_count += 1
 
     def _clean(self):
