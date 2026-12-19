@@ -1,7 +1,7 @@
 import os
+from collections import Counter
 from pathlib import Path
 import cv2
-import numpy as np
 
 _COMMON_TESSERACT_PATHS = [
     r"C:\Program Files\Tesseract-OCR\tesseract.exe",
@@ -23,88 +23,62 @@ def _add_unique(values, value):
     if _valid_decoded_value(value) and value not in values:
         values.append(value)
 
+MAX_SIDE = 1600  # searching larger images takes many seconds and finds no more codes
+SCALES = (1.0, 0.5, 2.0, 3.0)
+
+
 def _variants(image):
-    if image is None:
-        return []
-    variants = []
-    base = image.copy()
-    variants.append(base)
-    for scale in [0.5, 1.5, 2.0, 3.0, 4.0]:
-        try:
-            resized = cv2.resize(base, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-            variants.append(resized)
-        except Exception:
-            pass
-    out = []
-    for img in variants:
-        out.append(img)
-        try:
-            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if len(img.shape) == 3 else img
-            out.append(gray)
-            out.append(cv2.equalizeHist(gray))
-            th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
-            out.append(th)
-            out.append(255 - th)
-            ad = cv2.adaptiveThreshold(gray,255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C,cv2.THRESH_BINARY,35,11)
-            out.append(ad)
-        except Exception:
-            pass
-    return out
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
+    longest = max(gray.shape)
+    if longest > MAX_SIDE:
+        shrink = MAX_SIDE / longest
+        gray = cv2.resize(gray, None, fx=shrink, fy=shrink, interpolation=cv2.INTER_AREA)
+        longest = MAX_SIDE
+    for scale in SCALES:
+        if longest * scale > MAX_SIDE:
+            continue
+        img = gray if scale == 1 else cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        yield img
+        yield cv2.threshold(img, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+        yield cv2.adaptiveThreshold(img, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 35, 11)
+        yield 255 - img
+
+
+def _readers():
+    """Pairs of a reader and how many variants must agree on a value before it is believed.
+
+    zbar reads the most formats but needs a system library. OpenCV's readers always work, but its
+    barcode reader sometimes makes up a number from a damaged code.
+    """
+    try:
+        from pyzbar.pyzbar import decode
+        yield lambda img: [code.data.decode('utf-8', errors='ignore') for code in decode(img)], 1
+    except Exception:
+        pass
+    qr = cv2.QRCodeDetector()
+    yield lambda img: qr.detectAndDecodeMulti(img)[1], 1
+    bars = cv2.barcode.BarcodeDetector()
+    yield lambda img: bars.detectAndDecodeWithType(img)[1], 2
+
 
 def scan_barcode_qr(image):
-    """Return decoded QR/barcode values using multiple readers and preprocessing variants."""
+    """Return the QR and barcode values found by the first reader that succeeds."""
     values = []
     if image is None:
         return values
-
-    # pyzbar reads many barcode formats when the zbar runtime is installed.
-    try:
-        from pyzbar.pyzbar import decode
-        for img in _variants(image):
-            for code in decode(img):
-                try:
-                    val = code.data.decode('utf-8', errors='ignore')
-                except Exception:
-                    val = str(code.data)
-                _add_unique(values, val)
-            if values:
-                break
-    except Exception:
-        pass
-
-    # OpenCV QR detection. detectAndDecodeMulti is helpful for larger package photos.
-    try:
-        qr = cv2.QRCodeDetector()
-        for img in _variants(image):
+    variants = list(_variants(image))
+    for read, needed in _readers():
+        seen = Counter()
+        for img in variants:
             try:
-                ok, decoded_info, points, _ = qr.detectAndDecodeMulti(img)
-                if ok and decoded_info:
-                    for val in decoded_info:
-                        _add_unique(values, val)
-            except Exception:
-                pass
-            try:
-                val, pts, _ = qr.detectAndDecode(img)
-                _add_unique(values, val)
-            except Exception:
-                pass
+                seen.update(set(read(img)))
+            except cv2.error:
+                continue
+            for value, count in seen.items():
+                if count >= needed:
+                    _add_unique(values, value)
             if values:
-                break
-    except Exception:
-        pass
-
-    # OpenCV barcode detector can read some barcodes. It is used after QR readers and filtered.
-    try:
-        bd = cv2.barcode.BarcodeDetector()
-        for img in _variants(image):
-            ok, decoded_info, decoded_type, points = bd.detectAndDecode(img)
-            if ok and decoded_info:
-                for val in decoded_info:
-                    _add_unique(values, val)
-            if values:
-                break
-    except Exception:
-        pass
+                return values
     return values
 
 def _configure_tesseract(pytesseract):
