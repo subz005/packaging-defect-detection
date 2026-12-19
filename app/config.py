@@ -18,7 +18,6 @@ for _p in [UPLOAD_DIR, OUTPUT_DIR, CAPTURE_DIR, EXPORT_DIR, ARTIFACT_DIR, EVALUA
 ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY", "").strip()
 ROBOFLOW_MODEL_ID = os.getenv("ROBOFLOW_MODEL_ID", "package-defect-detection-loin8/1").strip()
 ROBOFLOW_API_URL = os.getenv("ROBOFLOW_API_URL", "https://serverless.roboflow.com").strip()
-SECRET_KEY = os.getenv("FLASK_SECRET_KEY", "packaging-qc-dev-secret")
 
 SELECTED_CLASSES = {
     0: {"class_name": "bottle_label_defect", "product_type": "Water Bottle", "defect_type": "Bottle Label Defect", "severity": "major", "recommendation": "Check label dispenser alignment, adhesive quality, bottle surface dryness and sleeve pressure."},

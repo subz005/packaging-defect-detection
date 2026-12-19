@@ -64,7 +64,9 @@ python run_dashboard.py
 
 Open http://127.0.0.1:5000. The trained model `models/best.pt` is included, so detection works straight away.
 
-When `AUTH_ENABLED=true`, sign in as `admin`. Set `ADMIN_PASSWORD`, `MANAGER_PASSWORD`, `OPERATOR_PASSWORD`, `FLASK_SECRET_KEY` and `PASSWORD_SALT` in `.env` before running the app anywhere other than your own machine. The built-in defaults are for local testing only.
+When `AUTH_ENABLED=true`, sign in as `admin`, `manager` or `operator` with the passwords you set in `.env`. A password you leave blank is replaced by a random one, printed in the terminal the first time the app starts. Set `FLASK_SECRET_KEY` to a long random value to stay signed in across restarts.
+
+Without a `.env` file sign-in is off, and anyone on your network can use the app as an administrator.
 
 ### Docker
 

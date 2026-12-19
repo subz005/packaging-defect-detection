@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import os
+import secrets
 import shutil
 from collections import Counter
 from datetime import datetime, timedelta
@@ -16,8 +17,9 @@ from pathlib import Path
 from statistics import mean, pstdev
 from typing import Any
 
-from .config import (CONFIG_DIR, PROJECT_ROOT, REGISTRY_DIR, REVIEW_DIR,
-                     cost_profile_for_product, selected_class_names)
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from .config import (CONFIG_DIR, PROJECT_ROOT, REGISTRY_DIR, cost_profile_for_product, selected_class_names)
 from .db import get_conn, init_db, query, query_one
 from .model_metrics import load_dataset_distribution, load_model_metrics
 
@@ -86,7 +88,6 @@ def init_advanced_db() -> None:
             """
         )
         conn.commit()
-    _ensure_default_users()
     _ensure_initial_model_registry()
 
 
@@ -111,30 +112,40 @@ def _ensure_initial_model_registry() -> None:
         )
         conn.commit()
 
-def _hash_password(password: str) -> str:
-    salt = os.getenv("PASSWORD_SALT", "packaging-qc-local-salt")
-    return hashlib.sha256(f"{salt}:{password}".encode("utf-8")).hexdigest()
 
+def ensure_users() -> dict[str, str]:
+    """Create or update the three built-in accounts from the environment.
 
-def _ensure_default_users() -> None:
-    defaults = [
-        (os.getenv("ADMIN_USERNAME", "admin"), os.getenv("ADMIN_PASSWORD", "Admin@123"), "admin"),
-        ("manager", os.getenv("MANAGER_PASSWORD", "Manager@123"), "quality_manager"),
-        ("operator", os.getenv("OPERATOR_PASSWORD", "Operator@123"), "operator"),
+    An account without a configured password gets a random one, so there is never a
+    blank or publicly known password. Returns the passwords that were generated.
+    """
+    accounts = [
+        (os.getenv("ADMIN_USERNAME") or "admin", os.getenv("ADMIN_PASSWORD"), "admin"),
+        ("manager", os.getenv("MANAGER_PASSWORD"), "quality_manager"),
+        ("operator", os.getenv("OPERATOR_PASSWORD"), "operator"),
     ]
-    with get_conn() as conn:
-        for username, password, role in defaults:
+    generated = {}
+    for username, configured, role in accounts:
+        row = query_one("SELECT password_hash FROM users WHERE username=?", (username,)) or {}
+        stored = row.get("password_hash") or ""
+        is_current_format = stored.startswith("scrypt:")
+        if is_current_format and (not configured or check_password_hash(stored, configured)):
+            continue
+        password = configured or secrets.token_urlsafe(12)
+        if not configured:
+            generated[username] = password
+        with get_conn() as conn:
             conn.execute(
-                "INSERT OR IGNORE INTO users(username,password_hash,role,active,created_at) VALUES(?,?,?,?,?)",
-                (username, _hash_password(password), role, 1, _now()),
+                "INSERT INTO users(username,password_hash,role,active,created_at) VALUES(?,?,?,1,?) "
+                "ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash",
+                (username, generate_password_hash(password), role, _now()),
             )
-        conn.commit()
+    return generated
 
 
 def authenticate_user(username: str, password: str) -> dict[str, Any] | None:
-    init_advanced_db()
     row = query_one("SELECT id,username,role,active,password_hash FROM users WHERE username=?", (username.strip(),))
-    if not row or not row.get("active") or row.get("password_hash") != _hash_password(password):
+    if not password or not row or not row["active"] or not check_password_hash(row["password_hash"], password):
         return None
     return {"id": row["id"], "username": row["username"], "role": row["role"]}
 

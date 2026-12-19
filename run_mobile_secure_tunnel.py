@@ -60,6 +60,7 @@ def main() -> int:
         "QC_HOST": "127.0.0.1",
         "QC_PORT": "5000",
         "QC_USE_HTTPS": "0",
+        "AUTH_ENABLED": "true",  # the tunnel is open to the whole internet
         "PYTHONUNBUFFERED": "1",
     })
     server = subprocess.Popen([sys.executable, "-u", str(ROOT / "run_dashboard.py")], cwd=ROOT, env=env)

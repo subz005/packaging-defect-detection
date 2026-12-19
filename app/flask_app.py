@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import os, uuid, json
+import hmac, os, secrets, uuid
 from functools import wraps
 from pathlib import Path
 from datetime import datetime
@@ -11,11 +11,9 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[1] / '.env')
 
-from .config import (PROJECT_ROOT, UPLOAD_DIR, OUTPUT_DIR, CAPTURE_DIR, EXPORT_DIR, EVALUATION_DIR,
-                     PRODUCT_OPTIONS, selected_class_names, class_confidence_thresholds,
-                     find_model_path, ROBOFLOW_MODEL_ID, ROBOFLOW_API_KEY, DEFAULT_COSTS,
-                     LOSS_FORMULA_TEXT, cost_profile_for_product)
-from .db import (init_db, stats, log_improvement, update_improvement_status, filtered_detections,
+from .config import (PROJECT_ROOT, UPLOAD_DIR, OUTPUT_DIR, CAPTURE_DIR, PRODUCT_OPTIONS, selected_class_names, class_confidence_thresholds,
+                     find_model_path, ROBOFLOW_MODEL_ID, ROBOFLOW_API_KEY, LOSS_FORMULA_TEXT, cost_profile_for_product)
+from .db import (init_db, stats, update_improvement_status, filtered_detections,
                  dashboard_options, dashboard_stats as dashboard_summary, generate_batch_id,
                  trend_analysis, recommendation_analysis)
 from .detector import (process_image, process_video, process_frame_data_url,
@@ -24,7 +22,7 @@ from .tracker import LIVE_TRACKER
 from .exports import export_csv, export_excel, export_pdf
 from .model_metrics import (load_model_metrics, load_dataset_distribution, imbalance_summary,
                             class_rows_with_distribution)
-from .advanced_features import (init_advanced_db, authenticate_user, audit, audit_rows,
+from .advanced_features import (init_advanced_db, authenticate_user, ensure_users, audit, audit_rows,
                                 review_items, resolve_review_item, conveyor_events,
                                 cost_trend, forecast_failure_rate, spc_report, roi_report,
                                 drift_report, model_versions, promote_model, save_cost_profile,
@@ -33,7 +31,10 @@ from .explainability import generate_gradcam
 
 app = Flask(__name__, template_folder=str(PROJECT_ROOT / 'templates'), static_folder=str(PROJECT_ROOT / 'static'))
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
-app.secret_key = os.getenv('FLASK_SECRET_KEY', 'packaging-qc-dev-secret')
+# Anyone who knows the key can forge an admin session, so a published example value is never used.
+_configured_key = os.getenv('FLASK_SECRET_KEY', '').strip()
+app.secret_key = _configured_key if _configured_key not in {'', 'change-me'} else secrets.token_hex(32)
+app.config.update(SESSION_COOKIE_SAMESITE='Lax', MAX_CONTENT_LENGTH=500 * 1024 * 1024)
 init_db(); init_advanced_db()
 
 NAV_ITEMS = [
@@ -43,9 +44,20 @@ NAV_ITEMS = [
     ('reports', 'Reports / Export', '📤'), ('settings', 'Settings', '⚙️'),
 ]
 AUTH_ENABLED = os.getenv('AUTH_ENABLED', 'false').lower() in {'1','true','yes'}
-def _save_upload(file_storage, folder=UPLOAD_DIR):
+if AUTH_ENABLED:
+    for _username, _password in ensure_users().items():
+        print(f'No password is set in .env for "{_username}". Generated one, shown only now: {_password}', flush=True)
+
+IMAGE_TYPES = {'.jpg', '.jpeg', '.png', '.bmp', '.webp', '.tif', '.tiff'}
+VIDEO_TYPES = {'.mp4', '.mov', '.avi', '.mkv', '.webm', '.m4v'}
+
+
+def _save_upload(file_storage, allowed=IMAGE_TYPES, folder=UPLOAD_DIR):
+    """Uploads are served back to browsers, so a web page must never be accepted as one."""
     folder.mkdir(parents=True, exist_ok=True)
-    suffix = Path(Path(file_storage.filename or 'upload').name).suffix or '.jpg'
+    suffix = Path(Path(file_storage.filename or 'upload').name).suffix.lower() or '.jpg'
+    if suffix not in allowed:
+        raise ValueError(f"Files of type {suffix} are not supported. Use one of: {', '.join(sorted(allowed))}")
     path = folder / f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}{suffix}"
     file_storage.save(path); return path
 
@@ -76,10 +88,10 @@ def require_roles(*roles):
 @app.before_request
 def enforce_login():
     if not AUTH_ENABLED: return None
-    if request.endpoint in {'login','static','api_health','artifact_file','output_file','upload_file','capture_file'}:
+    if request.endpoint in {'login','static','api_health'}:
         return None
     if request.path.startswith('/api/v1/'):
-        return None
+        return None if session.get('user') or _has_api_key() else (jsonify({'error':'Invalid API key'}),401)
     if not session.get('user'):
         return redirect(url_for('login', next=request.path))
 
@@ -108,7 +120,9 @@ def login():
         user=authenticate_user(request.form.get('username',''), request.form.get('password',''))
         if user:
             session['user']=user; audit('login','user',user['id'],actor=user['username'])
-            return redirect(request.args.get('next') or url_for('dashboard'))
+            target=request.args.get('next','')
+            is_local=target.startswith('/') and not target.startswith(('//','/\\'))
+            return redirect(target if is_local else url_for('dashboard'))
         flash('Invalid username or password.','danger')
     return render_template('login.html',page_title='Sign In')
 
@@ -145,7 +159,7 @@ def inspection():
             f=request.files.get('video')
             if not f or not f.filename: flash('Please upload a recorded video first.','warning'); return redirect(url_for('inspection',scan_type='video'))
             try:
-                video_result=process_video(_save_upload(f),engine='auto',conf=float(request.form.get('conf',.35)),
+                video_result=process_video(_save_upload(f, VIDEO_TYPES),engine='auto',conf=float(request.form.get('conf',.35)),
                     product_hint=request.form.get('product_type','Unknown Product'),batch_id=request.form.get('batch_id',''),
                     every_n_frames=int(request.form.get('every_n_frames',30)),max_frames=int(request.form.get('max_frames',80)))
                 flash(f"Video inspection complete. Frames analysed: {video_result['processed_frames']} | defects: {video_result['total_defects']}",'success')
@@ -309,9 +323,13 @@ def api_health():
 def api_v1_metrics(): return jsonify(load_model_metrics())
 
 
-def _api_authorized():
+def _has_api_key():
     expected=os.getenv('QC_API_KEY','').strip(); supplied=request.headers.get('X-API-Key','').strip()
-    return not expected or supplied==expected
+    return bool(expected) and hmac.compare_digest(supplied.encode(),expected.encode())
+
+
+def _api_authorized():
+    return _has_api_key() or bool(session.get('user')) or not (AUTH_ENABLED or os.getenv('QC_API_KEY','').strip())
 
 
 @app.route('/api/v1/inspect',methods=['POST'])
@@ -329,8 +347,8 @@ def api_v1_inspect():
 def api_explain():
     f=request.files.get('image')
     if not f: return jsonify({'error':'image required'}),400
-    path=_save_upload(f)
     try:
+        path=_save_upload(f)
         result=process_image(path,log=False,product_hint=request.form.get('product_type','Unknown Product'))
         return jsonify(generate_gradcam(path,result.get('detections',[])))
     except Exception as exc: return jsonify({'error':str(exc)}),400
@@ -343,7 +361,9 @@ def output_file(filename): return send_from_directory(OUTPUT_DIR,filename)
 @app.route('/uploads/<path:filename>')
 def upload_file(filename): return send_from_directory(UPLOAD_DIR,filename)
 @app.route('/captures/<path:filename>')
-def capture_file(filename): return send_from_directory(CAPTURE_DIR,filename)
+def capture_file(filename):
+    if Path(filename).suffix.lower() not in IMAGE_TYPES: return 'Not found',404  # the database is kept here too
+    return send_from_directory(CAPTURE_DIR,filename)
 
 # Backwards-compatible routes retained for the original navigation/bookmarks.
 @app.route('/detections')
