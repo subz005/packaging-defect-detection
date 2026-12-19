@@ -5,7 +5,7 @@ This script is intentionally run manually or by the optional scheduler. It never
 replaces the production model unless the challenger improves mAP@0.5:0.95.
 """
 from __future__ import annotations
-import json, shutil, sys
+import json, sys
 from datetime import datetime
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
